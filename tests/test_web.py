@@ -59,6 +59,8 @@ class WebSessionTests(unittest.TestCase):
             self.assertTrue(validate_bundle(bundle)["ok"])
             invalid = dict(bundle, current_state={"scene": "wrong"})
             self.assertFalse(validate_bundle(invalid)["ok"])
+            invalid_trace = dict(bundle, trace=[{"corr_id": "wrong", "hop": "state_mutation", "payload": {"seqs": [1]}}])
+            self.assertFalse(validate_bundle(invalid_trace)["ok"])
             session.close()
 
     def test_http_api_covers_new_action_load_and_static_assets(self):

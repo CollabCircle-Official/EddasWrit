@@ -72,6 +72,28 @@ def validate_bundle(bundle):
            for row in trace):
         errors.append("each trace row needs corr_id, hop and object payload")
 
+    event_by_seq = {row.get("seq"): row for row in events if isinstance(row, dict)}
+    linked_sequences = []
+    for row in trace:
+        if not isinstance(row, dict) or row.get("hop") != "state_mutation":
+            continue
+        seqs = row.get("payload", {}).get("seqs") if isinstance(row.get("payload"), dict) else None
+        if not isinstance(seqs, list) or not seqs:
+            errors.append("state_mutation trace rows need a non-empty seqs array")
+            continue
+        for seq in seqs:
+            linked_sequences.append(seq)
+            event = event_by_seq.get(seq)
+            if event is None:
+                errors.append(f"state_mutation references missing event seq={seq}")
+            elif event.get("corr_id") != row.get("corr_id"):
+                errors.append(f"state event correlation mismatch seq={seq}")
+    if len(linked_sequences) != len(set(linked_sequences)):
+        errors.append("state events must be linked exactly once")
+    missing_events = sorted(set(event_by_seq) - set(linked_sequences))
+    if missing_events:
+        errors.append("unreferenced state events: " + ", ".join(map(str, missing_events)))
+
     return {
         "ok": not errors,
         "errors": errors,
