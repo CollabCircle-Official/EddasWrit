@@ -46,7 +46,14 @@ class WebSession:
         self.memory, self.world, self.trace, _ = build(self.folder, "standalone")
         self.db = sqlite3.connect(self.folder / "story.db", check_same_thread=False)
         self.db.execute("CREATE TABLE IF NOT EXISTS history "
-                        "(turn INTEGER PRIMARY KEY, state TEXT NOT NULL, message TEXT NOT NULL)")
+                        "(turn INTEGER PRIMARY KEY, state TEXT NOT NULL, message TEXT NOT NULL, "
+                        "action TEXT NOT NULL DEFAULT '', input_text TEXT NOT NULL DEFAULT '')")
+        columns = {row[1] for row in self.db.execute("PRAGMA table_info(history)").fetchall()}
+        if "action" not in columns:
+            self.db.execute("ALTER TABLE history ADD COLUMN action TEXT NOT NULL DEFAULT ''")
+        if "input_text" not in columns:
+            self.db.execute("ALTER TABLE history ADD COLUMN input_text TEXT NOT NULL DEFAULT ''")
+        self.db.commit()
         row = self.db.execute("SELECT state, message FROM history ORDER BY turn DESC LIMIT 1").fetchone()
         if row:
             self.state = json.loads(row[0])
@@ -74,10 +81,10 @@ class WebSession:
             )
             self.dialogue = ScriptedDialogue()
 
-    def _save(self):
+    def _save(self, action="", input_text=""):
         with self.db:
-            self.db.execute("INSERT OR REPLACE INTO history(turn,state,message) VALUES(?,?,?)",
-                            (self.state["tick"], json.dumps(self.state), self.last_message))
+            self.db.execute("INSERT OR REPLACE INTO history(turn,state,message,action,input_text) VALUES(?,?,?,?,?)",
+                            (self.state["tick"], json.dumps(self.state), self.last_message, action, input_text))
 
     def action(self, name, text=""):
         with self.lock:
@@ -108,7 +115,7 @@ class WebSession:
                     self.trace.record(self.state.get("last_corr") or new_corr_id(), "npc_dialogue_error",
                                       {"npc": npc, "error": str(exc)})
                     dialogue = "I cannot answer just now. Your statement is recorded, but it is not proof of a royal writ."
-            self._save()
+            self._save(name, text)
             return self.snapshot(dialogue=dialogue)
 
     def snapshot(self, **extra):
@@ -155,9 +162,10 @@ class WebSession:
         """Return a complete read-only bundle for replay and paper analysis."""
         with self.lock:
             history = [
-                {"turn": turn, "state": json.loads(state), "message": message}
-                for turn, state, message in self.db.execute(
-                    "SELECT turn,state,message FROM history ORDER BY turn"
+                {"turn": turn, "state": json.loads(state), "message": message,
+                 "action": action, "input_text": input_text}
+                for turn, state, message, action, input_text in self.db.execute(
+                    "SELECT turn,state,message,action,input_text FROM history ORDER BY turn"
                 ).fetchall()
             ]
             beliefs = [belief.__dict__ | {"story": belief.story} for belief in self.memory.all()]
@@ -168,7 +176,7 @@ class WebSession:
                 ).fetchall()
             ]
             return {
-                "export_schema": "eddas-writ-research-v1",
+                "export_schema": "eddas-writ-research-v2",
                 "exported_at": datetime.now(timezone.utc).isoformat(),
                 "save_id": self.folder.name,
                 "current_state": dict(self.state),

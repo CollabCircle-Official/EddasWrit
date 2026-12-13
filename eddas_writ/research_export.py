@@ -16,7 +16,7 @@ def validate_bundle(bundle):
     errors = []
     if not isinstance(bundle, dict):
         return {"ok": False, "errors": ["bundle must be a JSON object"]}
-    if bundle.get("export_schema") != "eddas-writ-research-v1":
+    if bundle.get("export_schema") != "eddas-writ-research-v2":
         errors.append("unsupported export_schema")
     missing = sorted(REQUIRED_TOP_LEVEL - set(bundle))
     if missing:
@@ -36,8 +36,9 @@ def validate_bundle(bundle):
     if turns != sorted(set(turns)):
         errors.append("history turns must be strictly increasing")
     if any(not isinstance(row.get("state"), dict) or not isinstance(row.get("message"), str)
+           or not isinstance(row.get("action"), str) or not isinstance(row.get("input_text"), str)
            for row in history if isinstance(row, dict)):
-        errors.append("each history row needs state and message")
+        errors.append("each history row needs state, message, action and input_text")
     if history and isinstance(bundle.get("current_state"), dict):
         if history[-1].get("state") != bundle["current_state"]:
             errors.append("current_state does not match the last history state")

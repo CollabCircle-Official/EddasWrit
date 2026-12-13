@@ -14,7 +14,7 @@ A save folder contains:
 
 The browser snapshot also exposes the last correlation chain's reconstruction status, including missing hops and state-link problems. This is observational only; the browser never adjudicates or repairs a chain.
 
-`/api/export` provides a read-only `eddas-writ-research-v1` JSON bundle containing story history, current state, beliefs, authoritative state events and the complete trace for the current save. It is intended for local replay and research analysis.
+`/api/export` provides a read-only `eddas-writ-research-v2` JSON bundle containing story history (including exact action/input pairs), current state, beliefs, authoritative state events and the complete trace for the current save. It is intended for local replay and research analysis.
 
 Export files can be checked later without opening the game. Validation checks both the JSON contract and semantic state-event/trace links:
 
