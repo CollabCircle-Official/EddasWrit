@@ -19,6 +19,7 @@
 - [x] Export bundles have a read-only schema validator for later analysis.
 - [x] Export validation checks authoritative event links and correlation consistency.
 - [x] CI automatically runs Python and Next.js validation on pushes and pull requests.
+- [x] CI runs a deterministic research-runner smoke test without Ollama.
 - [x] Windows one-command Next.js development launcher included.
 - [x] Windows UTF-8 launchers and setup documentation included.
 - [x] Native-framework mirror removed from the runnable package pending verified integration.
