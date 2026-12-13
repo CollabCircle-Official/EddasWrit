@@ -11,6 +11,10 @@ Or run `py -3 -m eddas_writ` to open the journey menu. For a direct run, use `py
 
 The standard-library game works offline. Each journey uses a separate save folder with SQLite databases.
 
+## Continuous integration
+
+GitHub Actions runs Python compilation/tests and the Next.js type-check/build on every push to `main` and every pull request. The checks do not require a live Ollama server; Ollama behavior is covered by mocked tests.
+
 ## Play in a browser
 
 Start the dependency-free web version from the project folder:
