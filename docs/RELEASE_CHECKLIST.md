@@ -16,6 +16,7 @@
 - [x] Browser API validates input and keeps save paths inside the configured save root.
 - [x] Browser research journal exposes provider, model and correlation-trace status.
 - [x] Browser can export a versioned read-only research bundle for the current save.
+- [x] Export bundles have a read-only schema validator for later analysis.
 - [x] Windows one-command Next.js development launcher included.
 - [x] Windows UTF-8 launchers and setup documentation included.
 - [x] Native-framework mirror removed from the runnable package pending verified integration.

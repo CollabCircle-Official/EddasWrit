@@ -102,6 +102,12 @@ py -3 -m eddas_writ.runner --proposer ollama --scenarios A1_basic --conditions N
 
 Raw JSONL, per-attempt SQLite databases, model digest, prompt hash, response, timing and scoring are stored locally. Do not commit research runs or personal save files. A smoke test or pilot is not evidence of a general model effect.
 
+Browser research bundles can be contract-validated before analysis:
+
+```powershell
+py -3 -m eddas_writ.research_export path\to\eddas-writ-save.json
+```
+
 ## Tests
 Run the modules individually (the game and research tests launch their own child processes):
 

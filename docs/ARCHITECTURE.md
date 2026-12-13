@@ -16,6 +16,12 @@ The browser snapshot also exposes the last correlation chain's reconstruction st
 
 `/api/export` provides a read-only `eddas-writ-research-v1` JSON bundle containing story history, current state, beliefs, authoritative state events and the complete trace for the current save. It is intended for local replay and research analysis.
 
+Export files can be checked later without opening the game:
+
+```powershell
+py -3 -m eddas_writ.research_export path\to\bundle.json
+```
+
 Each action writes a new story snapshot. The `rest` command closes the worker's database connections and relaunches the game in a separate OS process before continuing with the same save folder.
 
 ## Dialogue and action proposal

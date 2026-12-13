@@ -6,6 +6,7 @@ from pathlib import Path
 from http.server import ThreadingHTTPServer
 
 from eddas_writ.web import Handler, WebApp
+from eddas_writ.research_export import validate_bundle
 
 
 class WebSessionTests(unittest.TestCase):
@@ -55,6 +56,9 @@ class WebSessionTests(unittest.TestCase):
             self.assertEqual(len(bundle["beliefs"]), 1)
             self.assertTrue(bundle["trace"])
             self.assertEqual(bundle["state_events"], [])
+            self.assertTrue(validate_bundle(bundle)["ok"])
+            invalid = dict(bundle, current_state={"scene": "wrong"})
+            self.assertFalse(validate_bundle(invalid)["ok"])
             session.close()
 
     def test_http_api_covers_new_action_load_and_static_assets(self):
