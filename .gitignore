@@ -5,6 +5,7 @@ __pycache__/
 saves/
 runs/
 adventure_saves/
+web_saves/
 .venv/
 venv/
 .env

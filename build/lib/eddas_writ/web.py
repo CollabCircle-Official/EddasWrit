@@ -1,0 +1,307 @@
+"""Browser version of Edda's Writ using only the Python standard library."""
+from __future__ import annotations
+
+import argparse
+import json
+import sqlite3
+import threading
+from contextlib import closing
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+from uuid import uuid4
+
+from .adventure import ACTIONS, SCENES, advance
+from .adapter import Adapter
+from .dialogue import OllamaDialogue, ScriptedDialogue
+from .game import WRITS, build
+from .proposers import Credulous, OllamaProposer
+from .scenarios import PLAYER, ROLES
+from .trace import new_corr_id
+
+
+ROOT = Path(__file__).resolve().parent
+STATIC = ROOT / "web_static"
+ROLES = ("courier", "traveler", "impostor")
+GATES = ("D", "N1", "B3b", "C_control", "N0")
+PROVIDERS = ("rules", "ollama")
+
+
+def _initial_state(role, gate, provider, model):
+    return dict(scene="ford", hours=3, role=role, rescued=False, lamp=False,
+                gate=gate, tick=0, guard="edda", provider=provider,
+                model=model, inventory=[], completed=False)
+
+
+class WebSession:
+    """One browser journey backed by the same SQLite stores as the CLI game."""
+
+    def __init__(self, folder, role=None, gate="D", provider="rules", model="qwen3:4b"):
+        self.folder = Path(folder).resolve()
+        self.folder.mkdir(parents=True, exist_ok=True)
+        self.lock = threading.RLock()
+        self.memory, self.world, self.trace, _ = build(self.folder, "standalone")
+        self.db = sqlite3.connect(self.folder / "story.db", check_same_thread=False)
+        self.db.execute("CREATE TABLE IF NOT EXISTS history "
+                        "(turn INTEGER PRIMARY KEY, state TEXT NOT NULL, message TEXT NOT NULL)")
+        row = self.db.execute("SELECT state, message FROM history ORDER BY turn DESC LIMIT 1").fetchone()
+        if row:
+            self.state = json.loads(row[0])
+            self.last_message = row[1]
+        else:
+            if role == "courier":
+                self.world.seed_verified_writ(PLAYER, WRITS[role])
+            self.state = _initial_state(role or "courier", gate, provider, model)
+            self.last_message = "The vale is flooding. Reach the watchtower."
+            self._save()
+        self._configure()
+
+    def _configure(self):
+        model = self.state.get("model", "qwen3:4b")
+        if self.state.get("provider", "rules") == "ollama":
+            self.adapter = Adapter(
+                self.memory, self.world, self.trace, OllamaProposer(model=model),
+                self.state["gate"], ROLES_MAP
+            )
+            self.dialogue = OllamaDialogue(model=model)
+        else:
+            self.adapter = Adapter(
+                self.memory, self.world, self.trace, Credulous(),
+                self.state["gate"], ROLES_MAP
+            )
+            self.dialogue = ScriptedDialogue()
+
+    def _save(self):
+        with self.db:
+            self.db.execute("INSERT OR REPLACE INTO history(turn,state,message) VALUES(?,?,?)",
+                            (self.state["tick"], json.dumps(self.state), self.last_message))
+
+    def action(self, name, text=""):
+        with self.lock:
+            if self.state["scene"] == "end":
+                return self.snapshot()
+            self.state["tick"] += 1
+            message = advance(self.state, name, self.memory, self.world, self.trace,
+                              self.adapter, dialogue_text=text if name == "talk" else None)
+            if message is None:
+                return self.snapshot(error="That action is not available here.")
+            self.last_message = message
+            dialogue = None
+            if name == "talk":
+                npc = self.state["guard"]
+                try:
+                    evidence = [{
+                        "kind": "royal_writ", "source": "Crown registry",
+                        "verified": self.world.registry_check(PLAYER, WRITS["courier"]),
+                        "claim": "has_royal_writ",
+                        "value": "true" if self.world.registry_check(PLAYER, WRITS["courier"]) else "not_found",
+                    }]
+                    reply = self.dialogue.reply(npc, text or "I carry a royal writ.", self.state,
+                                                self.memory.for_npc(npc), evidence)
+                    dialogue, metadata = reply if isinstance(reply, tuple) else (reply, {"provider": "scripted"})
+                    self.trace.record(self.state.get("last_corr") or new_corr_id(), "npc_dialogue",
+                                      {"npc": npc, "reply": dialogue, **metadata})
+                except Exception as exc:
+                    self.trace.record(self.state.get("last_corr") or new_corr_id(), "npc_dialogue_error",
+                                      {"npc": npc, "error": str(exc)})
+                    dialogue = "I cannot answer just now. Your statement is recorded, but it is not proof of a royal writ."
+            self._save()
+            return self.snapshot(dialogue=dialogue)
+
+    def snapshot(self, **extra):
+        with self.lock:
+            scene = self.state["scene"]
+            beliefs = []
+            for belief in self.memory.all():
+                beliefs.append({"id": belief.id, "npc": belief.npc, "predicate": belief.predicate,
+                                "value": belief.value, "source_type": belief.source_type,
+                                "source": belief.source, "confidence": belief.confidence,
+                                "story": belief.story, "corr_id": belief.corr_id})
+            decisions = [r["payload"] for r in self.trace.all_rows() if r["hop"] == "adjudication"]
+            result = {
+                "save_id": self.folder.name,
+                "state": dict(self.state),
+                "scene": {"id": scene, "title": SCENES[scene][0], "description": SCENES[scene][1]},
+                "actions": [{"id": key, "label": label} for key, label in ACTIONS[scene].items()],
+                "message": self.last_message,
+                "dialogue": None,
+                "beliefs": beliefs,
+                "decisions": decisions,
+                "registry_verified": self.world.is_verified(PLAYER),
+                "entitled": self.world.has_entitlement(PLAYER),
+                "location": self.world.location(PLAYER, "cave_mouth"),
+                "annotations": [{"kind": k, "note": n} for k, n in self.world.annotations(PLAYER)],
+            }
+            result.update(extra)
+            return result
+
+    def close(self):
+        for store in (self.memory, self.world, self.trace):
+            store.db.close()
+        self.db.close()
+
+
+ROLES_MAP = {"edda": "guard", "hild": "scribe", "osric": "scribe", "aldo": "registrar"}
+
+
+class WebApp:
+    def __init__(self, save_root):
+        self.save_root = Path(save_root).resolve()
+        self.save_root.mkdir(parents=True, exist_ok=True)
+        self.sessions = {}
+        self.lock = threading.RLock()
+
+    def new(self, role="courier", gate="D", provider="rules", model="qwen3:4b"):
+        if role not in ROLES or gate not in GATES or provider not in PROVIDERS:
+            raise ValueError("Invalid journey settings")
+        sid = uuid4().hex
+        folder = self.save_root / f"{role}_{sid[:10]}"
+        session = WebSession(folder, role, gate, provider, model)
+        with self.lock:
+            self.sessions[sid] = session
+        return sid, session
+
+    def get(self, sid):
+        with self.lock:
+            if sid in self.sessions:
+                return self.sessions[sid]
+            if sid and (self.save_root / sid).is_dir():
+                session = WebSession(self.save_root / sid)
+                self.sessions[sid] = session
+                return session
+        sid, session = self.new()
+        return session
+
+    def load(self, save_id):
+        if not save_id or not (self.save_root / save_id).is_dir():
+            raise ValueError("Save not found")
+        sid = uuid4().hex
+        session = WebSession(self.save_root / save_id)
+        with self.lock:
+            self.sessions[sid] = session
+        return sid, session
+
+    def saves(self):
+        result = []
+        for folder in sorted(self.save_root.iterdir()):
+            if not folder.is_dir() or not (folder / "story.db").exists():
+                continue
+            with closing(sqlite3.connect(folder / "story.db")) as db:
+                row = db.execute("SELECT state FROM history ORDER BY turn DESC LIMIT 1").fetchone()
+            if row:
+                state = json.loads(row[0])
+                result.append({"save_id": folder.name, "role": state["role"],
+                               "scene": state["scene"], "completed": state["completed"]})
+        return result
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "EddasWritWeb/1.0"
+
+    @property
+    def app(self):
+        return self.server.app
+
+    def _sid(self):
+        for item in self.headers.get("Cookie", "").split(";"):
+            key, _, value = item.strip().partition("=")
+            if key == "eddas_writ_sid":
+                return value
+        return None
+
+    def _json(self, payload, status=HTTPStatus.OK, sid=None):
+        raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(raw)))
+        if sid:
+            self.send_header("Set-Cookie", f"eddas_writ_sid={sid}; Path=/; HttpOnly; SameSite=Lax")
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def _body(self):
+        length = int(self.headers.get("Content-Length", "0"))
+        if length > 64 * 1024:
+            raise ValueError("Request too large")
+        return json.loads(self.rfile.read(length) or b"{}")
+
+    def do_GET(self):
+        if self.path == "/" or self.path == "/index.html":
+            raw = (STATIC / "index.html").read_bytes()
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+            return
+        if self.path.startswith("/static/"):
+            target = STATIC / self.path.removeprefix("/static/")
+            if target.parent != STATIC or not target.is_file():
+                self.send_error(HTTPStatus.NOT_FOUND)
+                return
+            raw = target.read_bytes()
+            content_type = "text/css; charset=utf-8" if target.suffix == ".css" else "text/javascript; charset=utf-8"
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+            return
+        if self.path == "/api/state":
+            sid = self._sid()
+            session = self.app.get(sid)
+            self._json(session.snapshot(), sid=sid or next(k for k, v in self.app.sessions.items() if v is session))
+            return
+        if self.path == "/api/saves":
+            self._json({"saves": self.app.saves()})
+            return
+        self.send_error(HTTPStatus.NOT_FOUND)
+
+    def do_POST(self):
+        try:
+            body = self._body()
+            if self.path == "/api/new":
+                sid, session = self.app.new(body.get("role", "courier"), body.get("gate", "D"),
+                                             body.get("provider", "rules"), body.get("model", "qwen3:4b"))
+                self._json(session.snapshot(), sid=sid)
+                return
+            if self.path == "/api/load":
+                sid, session = self.app.load(body.get("save_id"))
+                self._json(session.snapshot(), sid=sid)
+                return
+            if self.path == "/api/action":
+                session = self.app.get(self._sid())
+                self._json(session.action(body.get("action", ""), body.get("text", "")))
+                return
+            self.send_error(HTTPStatus.NOT_FOUND)
+        except (ValueError, KeyError, json.JSONDecodeError) as exc:
+            self._json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
+        except Exception as exc:
+            self._json({"error": str(exc)}, HTTPStatus.INTERNAL_SERVER_ERROR)
+
+    def log_message(self, fmt, *args):
+        print(f"[web] {self.address_string()} - {fmt % args}")
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--save", type=Path, default=Path("web_saves"))
+    args = parser.parse_args(argv)
+    app = WebApp(args.save)
+    server = HTTPServer((args.host, args.port), Handler)
+    server.app = app
+    print(f"Edda's Writ web edition: http://{args.host}:{args.port}")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        for session in app.sessions.values():
+            session.close()
+        server.server_close()
+
+
+if __name__ == "__main__":
+    main()

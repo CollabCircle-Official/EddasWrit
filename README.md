@@ -11,6 +11,16 @@ Or run `py -3 -m eddas_writ` to open the journey menu. For a direct run, use `py
 
 The standard-library game works offline. Each journey uses a separate save folder with SQLite databases.
 
+## Play in a browser
+
+Start the dependency-free web version from the project folder:
+
+```powershell
+py -3 -m eddas_writ.web
+```
+
+Open `http://127.0.0.1:8000` in a browser. On Windows, double-click `Play_Web.cmd`. Web journeys are saved under `web_saves/`; use **Load** in the journey panel to resume a saved game. The browser version uses the same adventure state machine, SQLite persistence and deterministic gate as the CLI version.
+
 ## Play with Ollama
 Install Ollama and pull a model:
 
