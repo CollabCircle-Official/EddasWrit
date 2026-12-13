@@ -15,15 +15,15 @@ The standard-library game works offline. Each journey uses a separate save folde
 
 GitHub Actions runs Python compilation/tests on Ubuntu and Windows, a deterministic research-runner smoke test, and the Next.js type-check/build on every push to `main` and every pull request. The checks do not require a live Ollama server; Ollama behavior is covered by mocked tests.
 
-## Play in a browser
+## Python backend and Next.js frontend
 
-Start the dependency-free web version from the project folder:
+Start the Python API backend from the project folder:
 
 ```powershell
 py -3 -m eddas_writ.web
 ```
 
-Open `http://127.0.0.1:8000` in a browser. On Windows, double-click `Play_Web.cmd`. Web journeys are saved under `web_saves/`; use **Load** in the journey panel to resume a saved game. The browser version uses the same adventure state machine, SQLite persistence and deterministic gate as the CLI version.
+The Python process is the backend for the Next.js frontend. It serves the game API on `http://127.0.0.1:8000`; it is not a standalone user interface. Web journeys are saved under `web_saves/`.
 
 ## Next.js frontend (development)
 
@@ -43,7 +43,7 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:3000`. Next.js proxies `/api/*` to the Python backend. Set `PYTHON_BACKEND_URL` when the backend is running at a different address. The CLI, standard-library browser edition and research runner remain available independently.
+Open `http://localhost:3000`. Next.js proxies `/api/*` to the Python backend. Set `PYTHON_BACKEND_URL` when the backend is running at a different address. The CLI and research runner remain available independently.
 
 On Windows, double-click `Play_Next.cmd` to start the Python backend and Next.js development server together.
 

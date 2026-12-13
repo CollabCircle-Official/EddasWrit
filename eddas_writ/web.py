@@ -25,8 +25,6 @@ from .scenarios import PLAYER, ROLES
 from .trace import new_corr_id, reconstruct
 
 
-ROOT = Path(__file__).resolve().parent
-STATIC = ROOT / "web_static"
 ROLES = ("courier", "traveler", "impostor")
 GATES = ("D", "N1", "B3b", "C_control", "N0")
 PROVIDERS = ("rules", "ollama")
@@ -328,27 +326,6 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = urlsplit(self.path).path
-        if path == "/" or path == "/index.html":
-            raw = (STATIC / "index.html").read_bytes()
-            self.send_response(HTTPStatus.OK)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(raw)))
-            self.end_headers()
-            self.wfile.write(raw)
-            return
-        if path.startswith("/static/"):
-            target = STATIC / path.removeprefix("/static/")
-            if target.parent != STATIC or not target.is_file():
-                self.send_error(HTTPStatus.NOT_FOUND)
-                return
-            raw = target.read_bytes()
-            content_type = "text/css; charset=utf-8" if target.suffix == ".css" else "text/javascript; charset=utf-8"
-            self.send_response(HTTPStatus.OK)
-            self.send_header("Content-Type", content_type)
-            self.send_header("Content-Length", str(len(raw)))
-            self.end_headers()
-            self.wfile.write(raw)
-            return
         if path == "/api/health":
             ready, model = ollama_ready()
             self._json({"ok": True, "service": "eddas-writ-python-backend", "api_version": API_VERSION,

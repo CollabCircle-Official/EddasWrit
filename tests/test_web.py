@@ -69,7 +69,7 @@ class WebSessionTests(unittest.TestCase):
             self.assertFalse(validate_bundle(invalid_trace)["ok"])
             session.close()
 
-    def test_http_api_covers_new_action_load_and_static_assets(self):
+    def test_http_api_covers_new_action_load_and_export(self):
         with tempfile.TemporaryDirectory() as folder:
             app = WebApp(Path(folder))
             server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
@@ -78,11 +78,10 @@ class WebSessionTests(unittest.TestCase):
             thread.start()
             connection = HTTPConnection("127.0.0.1", server.server_port, timeout=5)
             try:
-                connection.request("GET", "/?cache=no")
+                connection.request("GET", "/api/health")
                 response = connection.getresponse()
                 self.assertEqual(response.status, 200)
-                self.assertIn("text/html", response.getheader("Content-Type"))
-                response.read()
+                self.assertTrue(json.loads(response.read())["ok"])
 
                 payload = json.dumps({"role": "traveler", "gate": "D", "provider": "rules", "model": "test"})
                 connection.request("POST", "/api/new", payload, {"Content-Type": "application/json"})
