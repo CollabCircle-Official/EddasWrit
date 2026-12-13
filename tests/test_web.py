@@ -131,7 +131,9 @@ class WebSessionTests(unittest.TestCase):
                 connection.request("GET", "/api/health")
                 response = connection.getresponse()
                 self.assertEqual(response.status, 200)
-                self.assertTrue(json.loads(response.read())["ok"])
+                health = json.loads(response.read())
+                self.assertTrue(health["ok"])
+                self.assertIn("ollama_ready", health)
 
                 connection.request("POST", "/api/new", json.dumps({"role": "../outside"}),
                                    {"Content-Type": "application/json"})

@@ -47,6 +47,8 @@ Open `http://localhost:3000`. Next.js proxies `/api/*` to the Python backend. Se
 
 On Windows, double-click `Play_Next.cmd` to start the Python backend and Next.js development server together.
 
+`Play_Next.cmd` performs an Ollama preflight. If Ollama and the selected model are ready, the frontend defaults to Ollama mode. If the model is missing, the launcher asks before downloading it; if Ollama is unavailable, the game remains usable in offline rules mode. Use `Setup_Ollama.cmd` to prepare AI separately.
+
 ## Play with Ollama
 Install Ollama and pull a model:
 

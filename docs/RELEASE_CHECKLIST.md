@@ -24,6 +24,8 @@
 - [x] CI runs a deterministic research-runner smoke test without Ollama.
 - [x] CI runs the Python core on both Ubuntu and Windows.
 - [x] Windows one-command Next.js development launcher included.
+- [x] Ollama preflight checks server/model availability and falls back to rules mode.
+- [x] Ollama setup and preflight behavior covered by mocked tests.
 - [x] Windows UTF-8 launchers and setup documentation included.
 - [x] Native-framework mirror removed from the runnable package pending verified integration.
 - [ ] Native Thespis integration against public APIs and pinned checkout.

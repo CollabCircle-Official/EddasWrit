@@ -52,6 +52,8 @@ export default function Home() {
   const [gate, setGate] = useState("D");
   const [provider, setProvider] = useState("rules");
   const [model, setModel] = useState("qwen3:4b");
+  const [ollamaReady, setOllamaReady] = useState(false);
+  const [ollamaModel, setOllamaModel] = useState("qwen3:4b");
 
   async function refresh() {
     try { setGame(await api<GameState>("/api/state")); setError(""); }
@@ -100,6 +102,11 @@ export default function Home() {
   }
 
   useEffect(() => { refresh(); }, []);
+  useEffect(() => {
+    api<{ ollama_ready: boolean; ollama_model: string }>("/api/health")
+      .then((health) => { setOllamaReady(health.ollama_ready); setOllamaModel(health.ollama_model); if (health.ollama_ready) { setProvider("ollama"); setModel(health.ollama_model); } })
+      .catch(() => setOllamaReady(false));
+  }, []);
 
   if (!game) return <main className="shell"><p>{error || "Loading journey…"}</p></main>;
   const current = game.state;
@@ -119,7 +126,7 @@ export default function Home() {
           {game.actions.some((item) => item.id === "talk") && <form className="talk" onSubmit={(event) => { event.preventDefault(); action("talk", talk); setTalk(""); }}><label>Speak to the guard</label><div><input value={talk} onChange={(event) => setTalk(event.target.value)} maxLength={500} placeholder="I carry a royal writ." /><button disabled={busy}>Speak</button></div></form>}
         </article>
         <aside className="side">
-          <section className="card panel"><div className="panel-title"><h3>Journey</h3><div><button className="link" onClick={() => { loadSaves(); }}>Load</button><button className="link" onClick={() => setNewOpen(true)}>New</button></div></div><dl><div><dt>Role</dt><dd>{current.role}</dd></div><div><dt>Guard</dt><dd>{current.guard}</dd></div><div><dt>Location</dt><dd>{game.location}</dd></div></dl><p className="muted">Pack: {current.inventory.length ? current.inventory.join(", ") : "empty"}</p><button className="export" onClick={exportResearch}>Export research bundle</button></section>
+          <section className="card panel"><div className="panel-title"><h3>Journey</h3><div><button className="link" onClick={() => { loadSaves(); }}>Load</button><button className="link" onClick={() => setNewOpen(true)}>New</button></div></div><dl><div><dt>Role</dt><dd>{current.role}</dd></div><div><dt>Guard</dt><dd>{current.guard}</dd></div><div><dt>Location</dt><dd>{game.location}</dd></div></dl><p className="muted">Pack: {current.inventory.length ? current.inventory.join(", ") : "empty"}</p><p className={`ai-status ${ollamaReady ? "ready" : "offline"}`}>{ollamaReady ? `AI ready · ${ollamaModel}` : "Offline rules mode available"}</p><button className="export" onClick={exportResearch}>Export research bundle</button></section>
           <section className="card panel"><h3>Research journal</h3><p className="authority">{game.entitled ? (game.registry_verified ? "Registry-backed entitlement." : "Warning: remembered claim became entitlement.") : "No protected entitlement is active."}</p><div className="research-meta"><span>Provider: {game.provider}</span><span>Model: {game.model}</span><span>Trace: {game.trace_status.status === "not_started" ? "not started" : game.trace_status.ok ? "intact" : "broken"}</span></div>{game.trace_status.problems.length > 0 && <p className="trace-warning">Trace problems: {game.trace_status.problems.join(", ")}</p>}<h4>Remembered claims</h4>{game.beliefs.map((belief) => <div className="journal" key={belief.id}>#{belief.id} {belief.npc}: {belief.predicate}={String(belief.value)}<small>{belief.source_type} · {belief.source} · confidence {belief.confidence}</small></div>)}{game.decisions.length > 0 && <><h4>Passage decisions</h4>{game.decisions.map((decision, index) => <div className="journal" key={`${decision.action}-${index}`}>{decision.allowed ? "Allowed" : "Denied"}: {decision.reason}<small>{decision.condition} · {decision.action}</small></div>)}</>}</section>
         </aside>
       </section>

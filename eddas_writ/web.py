@@ -6,6 +6,9 @@ import json
 import sqlite3
 import threading
 from datetime import datetime, timezone
+import os
+import urllib.error
+import urllib.request
 from urllib.parse import urlsplit
 from contextlib import closing
 from http import HTTPStatus
@@ -28,6 +31,19 @@ ROLES = ("courier", "traveler", "impostor")
 GATES = ("D", "N1", "B3b", "C_control", "N0")
 PROVIDERS = ("rules", "ollama")
 API_VERSION = "1"
+
+
+def ollama_ready(model=None):
+    model = model or os.getenv("OLLAMA_MODEL", "qwen3:4b")
+    host = os.getenv("OLLAMA_HOST", "http://localhost:11434").rstrip("/")
+    request = urllib.request.Request(host + "/api/tags", headers={"Accept": "application/json"})
+    try:
+        with urllib.request.urlopen(request, timeout=1.5) as response:
+            data = json.loads(response.read().decode("utf-8"))
+        names = {item.get("name") or item.get("model") for item in data.get("models", [])}
+        return model in names, model
+    except (OSError, ValueError, urllib.error.URLError, json.JSONDecodeError):
+        return False, model
 
 
 def _initial_state(role, gate, provider, model):
@@ -334,7 +350,9 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(raw)
             return
         if path == "/api/health":
-            self._json({"ok": True, "service": "eddas-writ-python-backend", "api_version": API_VERSION})
+            ready, model = ollama_ready()
+            self._json({"ok": True, "service": "eddas-writ-python-backend", "api_version": API_VERSION,
+                        "ollama_ready": ready, "ollama_model": model})
             return
         if path == "/api/state":
             sid = self._sid()
