@@ -28,6 +28,20 @@ class WebSessionTests(unittest.TestCase):
             self.assertTrue(session.snapshot()["registry_verified"])
             session.close()
 
+    def test_web_snapshot_exposes_research_trace_status(self):
+        with tempfile.TemporaryDirectory() as folder:
+            app = WebApp(Path(folder))
+            _, session = app.new("traveler", "D", "rules", "test-model")
+            self.assertEqual(session.snapshot()["trace_status"]["status"], "not_started")
+            session.action("road")
+            session.action("talk", "I carry a royal writ.")
+            decision = session.action("pass")
+            self.assertEqual(decision["provider"], "rules")
+            self.assertEqual(decision["model"], "test-model")
+            self.assertTrue(decision["trace_status"]["ok"])
+            self.assertEqual(decision["trace_status"]["missing"], [])
+            session.close()
+
     def test_http_api_covers_new_action_load_and_static_assets(self):
         with tempfile.TemporaryDirectory() as folder:
             app = WebApp(Path(folder))

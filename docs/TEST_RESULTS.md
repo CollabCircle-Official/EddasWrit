@@ -10,8 +10,8 @@ The full test suite was run under CPython 3.12 on Windows. Ollama HTTP is mocked
 | `tests.test_dialogue` | 3 passed |
 | `tests.test_ollama_proposer` | 4 passed |
 | `tests.test_trace_coverage` | 1 passed |
-| `tests.test_web` | 4 passed |
-| **Total** | **29 passed** |
+| `tests.test_web` | 5 passed |
+| **Total** | **30 passed** |
 
 Coverage includes safe/unsafe gate behavior, forged writ rejection, role routes and endings, save persistence across process restart, NPC dialogue personalities, Ollama structured output validation, unknown belief-ID rejection, fail-closed behavior when Ollama is unavailable, research scenario scoring, trace-chain reconstruction, browser HTTP endpoint coverage for static assets, health, new journey, action, save listing and load, and invalid-input/path-boundary rejection.
 

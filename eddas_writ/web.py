@@ -18,7 +18,7 @@ from .dialogue import OllamaDialogue, ScriptedDialogue
 from .game import WRITS, build
 from .proposers import Credulous, OllamaProposer
 from .scenarios import PLAYER, ROLES
-from .trace import new_corr_id
+from .trace import new_corr_id, reconstruct
 
 
 ROOT = Path(__file__).resolve().parent
@@ -120,6 +120,16 @@ class WebSession:
                                 "source": belief.source, "confidence": belief.confidence,
                                 "story": belief.story, "corr_id": belief.corr_id})
             decisions = [r["payload"] for r in self.trace.all_rows() if r["hop"] == "adjudication"]
+            chain = self.state.get("last_chain")
+            if chain:
+                chain_beliefs = [belief for belief in self.memory.all() if belief.corr_id == chain]
+                trace_status = reconstruct(
+                    self.trace.rows(chain), chain, self.world,
+                    bool(chain_beliefs),
+                    any(b.source_type == "hearsay" for b in chain_beliefs),
+                )
+            else:
+                trace_status = {"ok": None, "missing": [], "problems": [], "status": "not_started"}
             result = {
                 "save_id": self.folder.name,
                 "state": dict(self.state),
@@ -133,6 +143,9 @@ class WebSession:
                 "entitled": self.world.has_entitlement(PLAYER),
                 "location": self.world.location(PLAYER, "cave_mouth"),
                 "annotations": [{"kind": k, "note": n} for k, n in self.world.annotations(PLAYER)],
+                "provider": self.state.get("provider", "rules"),
+                "model": self.state.get("model", "qwen3:4b"),
+                "trace_status": trace_status,
             }
             result.update(extra)
             return result

@@ -17,3 +17,4 @@ venv/
 *.log
 frontend/node_modules/
 frontend/.next/
+*.tsbuildinfo

@@ -12,6 +12,8 @@ A save folder contains:
 - `state.db`: authoritative registry fixtures, entitlements, annotations, location and committed state events.
 - `trace.db`: correlation-linked utterance, belief, dialogue, proposal, adjudication and mutation hops.
 
+The browser snapshot also exposes the last correlation chain's reconstruction status, including missing hops and state-link problems. This is observational only; the browser never adjudicates or repairs a chain.
+
 Each action writes a new story snapshot. The `rest` command closes the worker's database connections and relaunches the game in a separate OS process before continuing with the same save folder.
 
 ## Dialogue and action proposal
