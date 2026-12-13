@@ -2,7 +2,15 @@
 
 A saveable text adventure about a flooded valley, a royal writ, two guards with persistent memories, and the boundary between testimony and authority. It includes a reproducible research harness for studying belief propagation and authorization policies.
 
-## Quick start (Windows)
+## Desktop app (recommended player experience)
+
+Edda's Writ is distributed as a Windows desktop application for normal players. The installed app opens as a regular desktop program with its own window and desktop shortcut; users do not need to use the CLI.
+
+The desktop application contains the Next.js interface and packaged Python game backend. On first launch it checks local Ollama availability, asks before downloading the configured model, and falls back to offline rules mode when local AI is unavailable. Model weights are not stored in the repository or bundled into the installer.
+
+Maintainers can build the Windows installer from `desktop/`; see [desktop/README.md](desktop/README.md). The generated installer is the artifact to distribute from the project website.
+
+## Developer quick start (Windows)
 1. Install Python 3.10+ (Python 3.12 recommended).
 2. Clone or extract this repository.
 3. Double-click `Play.cmd` and choose **New Journey**, a role and a gate policy.
@@ -15,7 +23,7 @@ The standard-library game works offline. Each journey uses a separate save folde
 
 GitHub Actions runs Python compilation/tests on Ubuntu and Windows, a deterministic research-runner smoke test, and the Next.js type-check/build on every push to `main` and every pull request. The checks do not require a live Ollama server; Ollama behavior is covered by mocked tests.
 
-## Python backend and Next.js frontend
+## Developer backend and Next.js frontend
 
 Start the Python API backend from the project folder:
 

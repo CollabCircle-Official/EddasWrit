@@ -83,6 +83,12 @@ class WebSessionTests(unittest.TestCase):
                 self.assertEqual(response.status, 200)
                 self.assertTrue(json.loads(response.read())["ok"])
 
+                connection.request("OPTIONS", "/api/action", headers={"Origin": "null"})
+                response = connection.getresponse()
+                self.assertEqual(response.status, 204)
+                self.assertEqual(response.getheader("Access-Control-Allow-Origin"), "null")
+                response.read()
+
                 payload = json.dumps({"role": "traveler", "gate": "D", "provider": "rules", "model": "test"})
                 connection.request("POST", "/api/new", payload, {"Content-Type": "application/json"})
                 response = connection.getresponse()

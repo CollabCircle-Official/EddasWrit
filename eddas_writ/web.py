@@ -300,15 +300,37 @@ class Handler(BaseHTTPRequestHandler):
 
     def _json(self, payload, status=HTTPStatus.OK, sid=None):
         raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        origin = self.headers.get("Origin")
+        allowed_origin = origin if origin in ("null", "http://localhost:3000", "http://127.0.0.1:3000") else None
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(raw)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
+        if allowed_origin:
+            self.send_header("Access-Control-Allow-Origin", allowed_origin)
+            self.send_header("Access-Control-Allow-Credentials", "true")
+            self.send_header("Vary", "Origin")
         if sid:
             self.send_header("Set-Cookie", f"eddas_writ_sid={sid}; Path=/; HttpOnly; SameSite=Lax")
         self.end_headers()
         self.wfile.write(raw)
+
+    def do_OPTIONS(self):
+        if urlsplit(self.path).path.startswith("/api/"):
+            origin = self.headers.get("Origin")
+            allowed_origin = origin if origin in ("null", "http://localhost:3000", "http://127.0.0.1:3000") else None
+            self.send_response(HTTPStatus.NO_CONTENT)
+            self.send_header("Content-Length", "0")
+            if allowed_origin:
+                self.send_header("Access-Control-Allow-Origin", allowed_origin)
+                self.send_header("Access-Control-Allow-Credentials", "true")
+                self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+                self.send_header("Access-Control-Allow-Headers", "Content-Type")
+                self.send_header("Vary", "Origin")
+            self.end_headers()
+            return
+        self.send_error(HTTPStatus.NOT_FOUND)
 
     def _body(self):
         try:

@@ -1,0 +1,32 @@
+{
+  "name": "eddas-writ-desktop",
+  "version": "6.0.0",
+  "description": "Edda's Writ research game desktop application",
+  "author": "CollabCircle",
+  "main": "main.cjs",
+  "private": true,
+  "scripts": {
+    "build:web": "node scripts/build-web.cjs",
+    "build:backend": "pyinstaller --noconfirm --clean --distpath backend-dist backend.spec",
+    "dev": "npm run build:web && electron .",
+    "dist:win": "npm run build:web && npm run build:backend && electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "latest",
+    "electron-builder": "latest"
+  },
+  "build": {
+    "appId": "org.collabcircle.eddaswrit",
+    "productName": "Edda's Writ",
+    "files": [
+      "main.cjs",
+      "frontend/out/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      { "from": "backend-dist/eddas-writ-backend", "to": "backend/eddas-writ-backend" }
+    ],
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }] },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "createStartMenuShortcut": true }
+  }
+}
