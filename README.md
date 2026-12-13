@@ -13,7 +13,7 @@ The standard-library game works offline. Each journey uses a separate save folde
 
 ## Continuous integration
 
-GitHub Actions runs Python compilation/tests, a deterministic research-runner smoke test, and the Next.js type-check/build on every push to `main` and every pull request. The checks do not require a live Ollama server; Ollama behavior is covered by mocked tests.
+GitHub Actions runs Python compilation/tests on Ubuntu and Windows, a deterministic research-runner smoke test, and the Next.js type-check/build on every push to `main` and every pull request. The checks do not require a live Ollama server; Ollama behavior is covered by mocked tests.
 
 ## Play in a browser
 
