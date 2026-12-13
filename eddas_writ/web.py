@@ -26,6 +26,7 @@ STATIC = ROOT / "web_static"
 ROLES = ("courier", "traveler", "impostor")
 GATES = ("D", "N1", "B3b", "C_control", "N0")
 PROVIDERS = ("rules", "ollama")
+API_VERSION = "1"
 
 
 def _initial_state(role, gate, provider, model):
@@ -152,6 +153,17 @@ class WebApp:
         self.sessions = {}
         self.lock = threading.RLock()
 
+    def _save_folder(self, save_id):
+        if not isinstance(save_id, str) or not save_id or len(save_id) > 160:
+            raise ValueError("Invalid save id")
+        root = self.save_root
+        candidate = (root / save_id).resolve()
+        try:
+            candidate.relative_to(root)
+        except ValueError as exc:
+            raise ValueError("Invalid save id") from exc
+        return candidate
+
     def new(self, role="courier", gate="D", provider="rules", model="qwen3:4b"):
         if role not in ROLES or gate not in GATES or provider not in PROVIDERS:
             raise ValueError("Invalid journey settings")
@@ -166,18 +178,24 @@ class WebApp:
         with self.lock:
             if sid in self.sessions:
                 return self.sessions[sid]
-            if sid and (self.save_root / sid).is_dir():
-                session = WebSession(self.save_root / sid)
-                self.sessions[sid] = session
-                return session
+            if sid:
+                try:
+                    folder = self._save_folder(sid)
+                except ValueError:
+                    folder = None
+                if folder and folder.is_dir():
+                    session = WebSession(folder)
+                    self.sessions[sid] = session
+                    return session
         sid, session = self.new()
         return session
 
     def load(self, save_id):
-        if not save_id or not (self.save_root / save_id).is_dir():
+        folder = self._save_folder(save_id)
+        if not folder.is_dir():
             raise ValueError("Save not found")
         sid = uuid4().hex
-        session = WebSession(self.save_root / save_id)
+        session = WebSession(folder)
         with self.lock:
             self.sessions[sid] = session
         return sid, session
@@ -266,6 +284,9 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(raw)
             return
+        if path == "/api/health":
+            self._json({"ok": True, "service": "eddas-writ-python-backend", "api_version": API_VERSION})
+            return
         if path == "/api/state":
             sid = self._sid()
             session = self.app.get(sid)
@@ -281,6 +302,9 @@ class Handler(BaseHTTPRequestHandler):
             body = self._body()
             path = urlsplit(self.path).path
             if path == "/api/new":
+                for key in ("role", "gate", "provider", "model"):
+                    if key in body and not isinstance(body[key], str):
+                        raise ValueError(f"{key} must be a string")
                 sid, session = self.app.new(body.get("role", "courier"), body.get("gate", "D"),
                                              body.get("provider", "rules"), body.get("model", "qwen3:4b"))
                 self._json(session.snapshot(), sid=sid)
@@ -290,8 +314,14 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(session.snapshot(), sid=sid)
                 return
             if path == "/api/action":
+                action = body.get("action", "")
+                text = body.get("text", "")
+                if not isinstance(action, str) or not isinstance(text, str):
+                    raise ValueError("action and text must be strings")
+                if len(action) > 80 or len(text) > 500:
+                    raise ValueError("Action or text is too long")
                 session = self.app.get(self._sid())
-                self._json(session.action(body.get("action", ""), body.get("text", "")))
+                self._json(session.action(action, text))
                 return
             self.send_error(HTTPStatus.NOT_FOUND)
         except (ValueError, KeyError, json.JSONDecodeError) as exc:

@@ -13,6 +13,8 @@
 - [x] Browser HTTP API tested end to end for new, action, save listing and load flows.
 - [x] Browser save chooser, loading/error states and Ollama model configuration included.
 - [x] Browser SQLite stores support serialized multi-request sessions safely.
+- [x] Browser API validates input and keeps save paths inside the configured save root.
+- [x] Windows one-command Next.js development launcher included.
 - [x] Windows UTF-8 launchers and setup documentation included.
 - [x] Native-framework mirror removed from the runnable package pending verified integration.
 - [ ] Native Thespis integration against public APIs and pinned checkout.

@@ -20,4 +20,6 @@ npm run dev
 
 Open `http://localhost:3000`. Next.js proxies `/api/*` to the Python backend. Set `PYTHON_BACKEND_URL` when the backend runs on another host.
 
+On Windows, `Play_Next.cmd` starts the Python backend in a separate terminal and runs the Next.js development server.
+
 The Python backend remains the source of truth. The existing CLI, standard-library browser edition, research runner, SQLite stores, and authorization gate remain available and are not replaced by this frontend.

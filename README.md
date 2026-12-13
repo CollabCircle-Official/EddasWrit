@@ -41,6 +41,8 @@ npm run dev
 
 Open `http://localhost:3000`. Next.js proxies `/api/*` to the Python backend. Set `PYTHON_BACKEND_URL` when the backend is running at a different address. The CLI, standard-library browser edition and research runner remain available independently.
 
+On Windows, double-click `Play_Next.cmd` to start the Python backend and Next.js development server together.
+
 ## Play with Ollama
 Install Ollama and pull a model:
 

@@ -73,6 +73,39 @@ class WebSessionTests(unittest.TestCase):
                 server.server_close()
                 app.close()
 
+    def test_http_api_rejects_invalid_input_and_keeps_save_paths_inside_root(self):
+        with tempfile.TemporaryDirectory() as folder:
+            app = WebApp(Path(folder))
+            server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+            server.app = app
+            thread = __import__("threading").Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            connection = HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+            try:
+                connection.request("GET", "/api/health")
+                response = connection.getresponse()
+                self.assertEqual(response.status, 200)
+                self.assertTrue(json.loads(response.read())["ok"])
+
+                connection.request("POST", "/api/new", json.dumps({"role": "../outside"}),
+                                   {"Content-Type": "application/json"})
+                response = connection.getresponse()
+                self.assertEqual(response.status, 400)
+                response.read()
+
+                connection.request("POST", "/api/action", json.dumps({"action": 42}),
+                                   {"Content-Type": "application/json"})
+                response = connection.getresponse()
+                self.assertEqual(response.status, 400)
+                response.read()
+                with self.assertRaises(ValueError):
+                    app.load("../outside")
+            finally:
+                connection.close()
+                server.shutdown()
+                server.server_close()
+                app.close()
+
 
 if __name__ == "__main__":
     unittest.main()
