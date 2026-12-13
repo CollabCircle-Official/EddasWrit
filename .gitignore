@@ -15,3 +15,5 @@ web_saves/
 venv/
 .env
 *.log
+frontend/node_modules/
+frontend/.next/

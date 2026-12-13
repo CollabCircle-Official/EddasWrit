@@ -21,6 +21,26 @@ py -3 -m eddas_writ.web
 
 Open `http://127.0.0.1:8000` in a browser. On Windows, double-click `Play_Web.cmd`. Web journeys are saved under `web_saves/`; use **Load** in the journey panel to resume a saved game. The browser version uses the same adventure state machine, SQLite persistence and deterministic gate as the CLI version.
 
+## Next.js frontend (development)
+
+The repository also includes an optional Next.js presentation layer in `frontend/`. It talks to the existing Python web backend; it does not reimplement game rules, authorization or research persistence.
+
+Start the Python backend first:
+
+```powershell
+py -3 -m eddas_writ.web
+```
+
+Then, in a second terminal:
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Open `http://localhost:3000`. Next.js proxies `/api/*` to the Python backend. Set `PYTHON_BACKEND_URL` when the backend is running at a different address. The CLI, standard-library browser edition and research runner remain available independently.
+
 ## Play with Ollama
 Install Ollama and pull a model:
 
