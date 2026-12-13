@@ -6,10 +6,9 @@
   "main": "main.cjs",
   "private": true,
   "scripts": {
-    "build:web": "node scripts/build-web.cjs",
     "build:backend": "pyinstaller --noconfirm --clean --distpath backend-dist backend.spec",
-    "dev": "npm run build:web && electron .",
-    "dist:win": "npm run build:web && npm run build:backend && electron-builder --win nsis"
+    "dev": "electron .",
+    "dist:win": "npm run build:backend && electron-builder --win nsis"
   },
   "devDependencies": {
     "electron": "latest",
@@ -20,7 +19,7 @@
     "productName": "Edda's Writ",
     "files": [
       "main.cjs",
-      "frontend/out/**/*",
+      "renderer/**/*",
       "package.json"
     ],
     "extraResources": [

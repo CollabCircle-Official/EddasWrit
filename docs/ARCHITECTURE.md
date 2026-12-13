@@ -12,9 +12,9 @@ A save folder contains:
 - `state.db`: authoritative registry fixtures, entitlements, annotations, location and committed state events.
 - `trace.db`: correlation-linked utterance, belief, dialogue, proposal, adjudication and mutation hops.
 
-The browser snapshot also exposes the last correlation chain's reconstruction status, including missing hops and state-link problems. This is observational only; the browser never adjudicates or repairs a chain.
+The desktop snapshot also exposes the last correlation chain's reconstruction status, including missing hops and state-link problems. This is observational only; the renderer never adjudicates or repairs a chain.
 
-The Python API permits narrowly scoped CORS requests from the packaged desktop `file://` frontend and local Next.js development origins. It does not enable arbitrary origins.
+The Python API permits only the packaged desktop renderer's local requests. It does not enable arbitrary origins or expose a public web interface.
 
 `/api/export` provides a read-only `eddas-writ-research-v2` JSON bundle containing story history (including exact action/input pairs), current state, beliefs, authoritative state events and the complete trace for the current save. It is intended for local replay and research analysis.
 

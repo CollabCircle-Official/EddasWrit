@@ -2,7 +2,7 @@
 
 The desktop app is the primary player-facing distribution. It packages:
 
-- the Next.js interface as a local static application;
+- a local HTML/CSS/JavaScript interface inside the Electron window;
 - the Python game/API backend as a PyInstaller sidecar;
 - per-user SQLite saves under the operating-system application data directory;
 - optional local Ollama preflight and model setup.
@@ -34,8 +34,8 @@ npm install
 npm run dev
 ```
 
-This builds the static frontend and launches the Electron shell with the source Python backend. For normal users, use the generated installer rather than the development command.
+This launches the Electron shell with the local renderer and source Python backend. For normal users, use the generated installer rather than the development command.
 
 ## Architecture boundary
 
-Electron is only the desktop shell and process supervisor. The existing Python engine remains authoritative for game state, authorization, persistence, Ollama adapters, research traces and exports. The desktop frontend cannot authorize movement or mutate state directly.
+Electron is only the desktop shell and process supervisor. The existing Python engine remains authoritative for game state, authorization, persistence, Ollama adapters, research traces and exports. The local renderer cannot authorize movement or mutate state directly.

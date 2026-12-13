@@ -6,7 +6,7 @@ A saveable text adventure about a flooded valley, a royal writ, two guards with 
 
 Edda's Writ is distributed as a Windows desktop application for normal players. The installed app opens as a regular desktop program with its own window and desktop shortcut; users do not need to use the CLI.
 
-The desktop application contains the Next.js interface and packaged Python game backend. On first launch it checks local Ollama availability, asks before downloading the configured model, and falls back to offline rules mode when local AI is unavailable. Model weights are not stored in the repository or bundled into the installer.
+The desktop application contains a local Electron interface and packaged Python game backend. On first launch it checks local Ollama availability, asks before downloading the configured model, and falls back to offline rules mode when local AI is unavailable. Model weights are not stored in the repository or bundled into the installer.
 
 Maintainers can build the Windows installer from `desktop/`; see [desktop/README.md](desktop/README.md). The generated installer is the artifact to distribute from the project website.
 
@@ -21,41 +21,22 @@ The standard-library game works offline. Each journey uses a separate save folde
 
 ## Continuous integration
 
-GitHub Actions runs Python compilation/tests on Ubuntu and Windows, a deterministic research-runner smoke test, and the Next.js type-check/build on every push to `main` and every pull request. The checks do not require a live Ollama server; Ollama behavior is covered by mocked tests.
+GitHub Actions runs Python compilation/tests on Ubuntu and Windows and a deterministic research-runner smoke test on every push to `main` and every pull request. The checks do not require a live Ollama server; Ollama behavior is covered by mocked tests.
 
-## Developer backend and Next.js frontend
+## Desktop development
 
-Start the Python API backend from the project folder:
+The desktop renderer is plain local HTML/CSS/JavaScript; no browser server or frontend dependency installation is required. The Python process remains the authoritative game/API backend and is started automatically by Electron.
 
-```powershell
-py -3 -m eddas_writ.web
-```
-
-The Python process is the backend for the Next.js frontend. It serves the game API on `http://127.0.0.1:8000`; it is not a standalone user interface. Web journeys are saved under `web_saves/`.
-
-## Next.js frontend (development)
-
-The repository also includes an optional Next.js presentation layer in `frontend/`. It talks to the existing Python web backend; it does not reimplement game rules, authorization or research persistence.
-
-Start the Python backend first:
+From `desktop/`:
 
 ```powershell
-py -3 -m eddas_writ.web
-```
-
-Then, in a second terminal:
-
-```powershell
-cd frontend
 npm install
 npm run dev
 ```
 
-Open `http://localhost:3000`. Next.js proxies `/api/*` to the Python backend. Set `PYTHON_BACKEND_URL` when the backend is running at a different address. The CLI and research runner remain available independently.
+For a production Windows installer, run `npm run dist:win`. The CLI and research runner remain available independently for researchers and maintainers.
 
-On Windows, double-click `Play_Next.cmd` to start the Python backend and Next.js development server together.
-
-`Play_Next.cmd` performs an Ollama preflight. If Ollama and the selected model are ready, the frontend defaults to Ollama mode. If the model is missing, the launcher asks before downloading it; if Ollama is unavailable, the game remains usable in offline rules mode. Use `Setup_Ollama.cmd` to prepare AI separately.
+Use `Setup_Ollama.cmd` to prepare local AI separately when needed.
 
 ## Play with Ollama
 Install Ollama and pull a model:

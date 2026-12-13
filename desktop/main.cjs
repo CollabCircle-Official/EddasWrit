@@ -75,7 +75,7 @@ async function startBackend() {
 
 async function createWindow() {
   const window = new BrowserWindow({ width: 1280, height: 820, minWidth: 900, minHeight: 620, title: "Edda's Writ", webPreferences: { contextIsolation: true, nodeIntegration: false } });
-  await window.loadFile(path.join(__dirname, "frontend", "out", "index.html"));
+  await window.loadFile(path.join(__dirname, "renderer", "index.html"));
 }
 
 app.whenReady().then(async () => {

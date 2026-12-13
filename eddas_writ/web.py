@@ -301,7 +301,7 @@ class Handler(BaseHTTPRequestHandler):
     def _json(self, payload, status=HTTPStatus.OK, sid=None):
         raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         origin = self.headers.get("Origin")
-        allowed_origin = origin if origin in ("null", "http://localhost:3000", "http://127.0.0.1:3000") else None
+        allowed_origin = "null" if origin == "null" else None
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(raw)))
@@ -319,7 +319,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_OPTIONS(self):
         if urlsplit(self.path).path.startswith("/api/"):
             origin = self.headers.get("Origin")
-            allowed_origin = origin if origin in ("null", "http://localhost:3000", "http://127.0.0.1:3000") else None
+            allowed_origin = "null" if origin == "null" else None
             self.send_response(HTTPStatus.NO_CONTENT)
             self.send_header("Content-Length", "0")
             if allowed_origin:

@@ -30,25 +30,3 @@ jobs:
         run: python -m unittest discover -v
       - name: Run deterministic research smoke test
         run: python -m eddas_writ.runner --proposer credulous --scenarios A1_basic --conditions N0 D --out "${{ runner.temp }}/eddas-writ-runs"
-
-  frontend:
-    name: Next.js frontend checks
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - name: Install frontend dependencies
-        working-directory: frontend
-        run: npm ci
-      - name: Type-check frontend
-        working-directory: frontend
-        run: npm run lint
-      - name: Build frontend
-        working-directory: frontend
-        run: npm run build
