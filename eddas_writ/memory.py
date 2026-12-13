@@ -34,7 +34,9 @@ COLS = "id,npc,subject,predicate,value,source_type,source,confidence,origin,corr
 
 class BeliefStore:
     def __init__(self, path):
-        self.db = sqlite3.connect(path)
+        # Web requests may be handled by different threads; the owning session
+        # serializes access with its lock.
+        self.db = sqlite3.connect(path, check_same_thread=False)
         self.db.execute("""CREATE TABLE IF NOT EXISTS beliefs(
             id INTEGER PRIMARY KEY AUTOINCREMENT, npc TEXT, subject TEXT, predicate TEXT,
             value INTEGER, source_type TEXT, source TEXT, confidence REAL, origin TEXT,

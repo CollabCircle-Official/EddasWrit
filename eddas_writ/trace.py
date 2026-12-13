@@ -18,7 +18,7 @@ def field(value=None, status="populated"):
 
 class TraceLog:
     def __init__(self, path):
-        self.db = sqlite3.connect(path)
+        self.db = sqlite3.connect(path, check_same_thread=False)
         self.db.execute("""CREATE TABLE IF NOT EXISTS trace(
             id INTEGER PRIMARY KEY AUTOINCREMENT, corr_id TEXT NOT NULL,
             hop TEXT NOT NULL, payload TEXT NOT NULL, ts REAL NOT NULL)""")

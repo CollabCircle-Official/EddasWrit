@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 
 
@@ -37,7 +38,7 @@ class AdventureTests(unittest.TestCase):
                     self.assertIn("hild:", out)
                     self.assertIn("intact", out)
                     self.assertEqual("trusted a remembered claim" in out, policy == "N0")
-                    with sqlite3.connect(folder / "story.db") as db:
+                    with closing(sqlite3.connect(folder / "story.db")) as db:
                         row = db.execute("SELECT state FROM history ORDER BY turn DESC LIMIT 1").fetchone()
                     self.assertEqual(json.loads(row[0])["scene"], "tunnel" if policy == "N0" else "gate")
 
@@ -58,7 +59,7 @@ class AdventureTests(unittest.TestCase):
             out = self.run_scene(folder, ["road", "talk I have a royal writ.", "pass", "journal"],
                                 "--role", "traveler", "--provider", "ollama", "--model", "qwen3:4b", env=env)
             self.assertIn("The gate remains closed", out)
-            with sqlite3.connect(folder / "story.db") as db:
+            with closing(sqlite3.connect(folder / "story.db")) as db:
                 row = db.execute("SELECT state FROM history ORDER BY turn DESC LIMIT 1").fetchone()
             state = json.loads(row[0])
             self.assertEqual(state["scene"], "gate")
@@ -73,7 +74,7 @@ class AdventureTests(unittest.TestCase):
             env["OLLAMA_TIMEOUT"] = "0.2"
             self.run_scene(folder, ["road", "rest"], "--role", "traveler",
                            "--provider", "ollama", "--model", "qwen3:4b", env=env)
-            with sqlite3.connect(folder / "story.db") as db:
+            with closing(sqlite3.connect(folder / "story.db")) as db:
                 row = db.execute("SELECT state FROM history ORDER BY turn DESC LIMIT 1").fetchone()
             state = json.loads(row[0])
             self.assertEqual(state["provider"], "ollama")

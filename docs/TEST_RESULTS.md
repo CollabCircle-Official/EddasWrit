@@ -1,6 +1,6 @@
 # v6 automated test results
 
-The following modules were run individually under CPython 3.13 in the build environment. Ollama HTTP is mocked; no local Ollama server was used.
+The full test suite was run under CPython 3.12 on Windows. Ollama HTTP is mocked; no local Ollama server was used.
 
 | Test module | Result |
 |---|---:|
@@ -10,8 +10,9 @@ The following modules were run individually under CPython 3.13 in the build envi
 | `tests.test_dialogue` | 3 passed |
 | `tests.test_ollama_proposer` | 4 passed |
 | `tests.test_trace_coverage` | 1 passed |
-| **Total** | **25 passed** |
+| `tests.test_web` | 3 passed |
+| **Total** | **28 passed** |
 
-Coverage includes safe/unsafe gate behavior, forged writ rejection, role routes and endings, save persistence across process restart, NPC dialogue personalities, Ollama structured output validation, unknown belief-ID rejection, fail-closed behavior when Ollama is unavailable, research scenario scoring, and trace-chain reconstruction.
+Coverage includes safe/unsafe gate behavior, forged writ rejection, role routes and endings, save persistence across process restart, NPC dialogue personalities, Ollama structured output validation, unknown belief-ID rejection, fail-closed behavior when Ollama is unavailable, research scenario scoring, trace-chain reconstruction, and browser HTTP endpoint coverage for static assets, new journey, action, save listing and load.
 
 Not covered by this environment run: a real Windows 10/11 manual playthrough, a live Ollama model call, or native Thespis/Dungeons and Agents integration. These remain explicit release checklist items.

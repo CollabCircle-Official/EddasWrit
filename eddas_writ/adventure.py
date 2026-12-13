@@ -240,7 +240,9 @@ def main(argv=None):
         parser.error("Choose a new save folder.")
     folder.mkdir(parents=True, exist_ok=True)
     memory, world, trace, _ = build(folder, "standalone")
-    with closing(memory.db), closing(world.db), closing(trace.db), closing(sqlite3.connect(folder / "story.db")) as db:
+    story_db = sqlite3.connect(folder / "story.db")
+    try:
+        db = story_db
         db.execute("CREATE TABLE IF NOT EXISTS history (turn INTEGER PRIMARY KEY, state TEXT NOT NULL, message TEXT NOT NULL)")
         row = db.execute("SELECT state, message FROM history ORDER BY turn DESC LIMIT 1").fetchone()
         if row:
@@ -263,6 +265,12 @@ def main(argv=None):
         dialogue = OllamaDialogue(model=model) if provider == "ollama" else ScriptedDialogue()
         adapter = Adapter(memory, world, trace, proposer, state["gate"], ROLES)
         restart = play(db, state, memory, world, trace, adapter, dialogue)
+    finally:
+        # Explicit close is important on Windows: the supervisor may immediately
+        # reopen this save after a guard handover.
+        story_db.close()
+        for store in (memory, world, trace):
+            store.db.close()
     return {"rest": 20, "new": 21}.get(restart, 0)
 
 

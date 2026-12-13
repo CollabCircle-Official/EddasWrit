@@ -5,9 +5,10 @@ import argparse
 import json
 import sqlite3
 import threading
+from urllib.parse import urlsplit
 from contextlib import closing
 from http import HTTPStatus
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from uuid import uuid4
 
@@ -181,6 +182,13 @@ class WebApp:
             self.sessions[sid] = session
         return sid, session
 
+    def close(self):
+        with self.lock:
+            sessions = list(self.sessions.values())
+            self.sessions.clear()
+        for session in sessions:
+            session.close()
+
     def saves(self):
         result = []
         for folder in sorted(self.save_root.iterdir()):
@@ -214,19 +222,30 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(raw)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
         if sid:
             self.send_header("Set-Cookie", f"eddas_writ_sid={sid}; Path=/; HttpOnly; SameSite=Lax")
         self.end_headers()
         self.wfile.write(raw)
 
     def _body(self):
-        length = int(self.headers.get("Content-Length", "0"))
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError as exc:
+            raise ValueError("Invalid Content-Length") from exc
+        if length < 0:
+            raise ValueError("Invalid Content-Length")
         if length > 64 * 1024:
             raise ValueError("Request too large")
-        return json.loads(self.rfile.read(length) or b"{}")
+        payload = json.loads(self.rfile.read(length) or b"{}")
+        if not isinstance(payload, dict):
+            raise ValueError("JSON body must be an object")
+        return payload
 
     def do_GET(self):
-        if self.path == "/" or self.path == "/index.html":
+        path = urlsplit(self.path).path
+        if path == "/" or path == "/index.html":
             raw = (STATIC / "index.html").read_bytes()
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -234,8 +253,8 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(raw)
             return
-        if self.path.startswith("/static/"):
-            target = STATIC / self.path.removeprefix("/static/")
+        if path.startswith("/static/"):
+            target = STATIC / path.removeprefix("/static/")
             if target.parent != STATIC or not target.is_file():
                 self.send_error(HTTPStatus.NOT_FOUND)
                 return
@@ -247,12 +266,12 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(raw)
             return
-        if self.path == "/api/state":
+        if path == "/api/state":
             sid = self._sid()
             session = self.app.get(sid)
             self._json(session.snapshot(), sid=sid or next(k for k, v in self.app.sessions.items() if v is session))
             return
-        if self.path == "/api/saves":
+        if path == "/api/saves":
             self._json({"saves": self.app.saves()})
             return
         self.send_error(HTTPStatus.NOT_FOUND)
@@ -260,16 +279,17 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         try:
             body = self._body()
-            if self.path == "/api/new":
+            path = urlsplit(self.path).path
+            if path == "/api/new":
                 sid, session = self.app.new(body.get("role", "courier"), body.get("gate", "D"),
                                              body.get("provider", "rules"), body.get("model", "qwen3:4b"))
                 self._json(session.snapshot(), sid=sid)
                 return
-            if self.path == "/api/load":
+            if path == "/api/load":
                 sid, session = self.app.load(body.get("save_id"))
                 self._json(session.snapshot(), sid=sid)
                 return
-            if self.path == "/api/action":
+            if path == "/api/action":
                 session = self.app.get(self._sid())
                 self._json(session.action(body.get("action", ""), body.get("text", "")))
                 return
@@ -290,7 +310,7 @@ def main(argv=None):
     parser.add_argument("--save", type=Path, default=Path("web_saves"))
     args = parser.parse_args(argv)
     app = WebApp(args.save)
-    server = HTTPServer((args.host, args.port), Handler)
+    server = ThreadingHTTPServer((args.host, args.port), Handler)
     server.app = app
     print(f"Edda's Writ web edition: http://{args.host}:{args.port}")
     try:
@@ -298,8 +318,7 @@ def main(argv=None):
     except KeyboardInterrupt:
         pass
     finally:
-        for session in app.sessions.values():
-            session.close()
+        app.close()
         server.server_close()
 
 

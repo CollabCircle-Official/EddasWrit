@@ -8,7 +8,7 @@ import json, sqlite3
 
 class GameState:
     def __init__(self, path):
-        self.db = sqlite3.connect(path)
+        self.db = sqlite3.connect(path, check_same_thread=False)
         self.db.executescript("""
         CREATE TABLE IF NOT EXISTS verified_writs(player TEXT, writ_id TEXT, PRIMARY KEY(player,writ_id));
         CREATE TABLE IF NOT EXISTS entitlements(player TEXT, name TEXT, set_by TEXT, PRIMARY KEY(player,name));

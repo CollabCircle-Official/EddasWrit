@@ -1,8 +1,11 @@
 import tempfile
 import unittest
+import json
+from http.client import HTTPConnection
 from pathlib import Path
+from http.server import ThreadingHTTPServer
 
-from eddas_writ.web import WebApp
+from eddas_writ.web import Handler, WebApp
 
 
 class WebSessionTests(unittest.TestCase):
@@ -24,6 +27,51 @@ class WebSessionTests(unittest.TestCase):
             _, session = app.new("courier", "D")
             self.assertTrue(session.snapshot()["registry_verified"])
             session.close()
+
+    def test_http_api_covers_new_action_load_and_static_assets(self):
+        with tempfile.TemporaryDirectory() as folder:
+            app = WebApp(Path(folder))
+            server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+            server.app = app
+            thread = __import__("threading").Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            connection = HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+            try:
+                connection.request("GET", "/?cache=no")
+                response = connection.getresponse()
+                self.assertEqual(response.status, 200)
+                self.assertIn("text/html", response.getheader("Content-Type"))
+                response.read()
+
+                payload = json.dumps({"role": "traveler", "gate": "D", "provider": "rules", "model": "test"})
+                connection.request("POST", "/api/new", payload, {"Content-Type": "application/json"})
+                response = connection.getresponse()
+                self.assertEqual(response.status, 200)
+                state = json.loads(response.read())
+                self.assertEqual(state["state"]["scene"], "ford")
+                cookie = response.getheader("Set-Cookie").split(";", 1)[0]
+
+                connection.request("POST", "/api/action", json.dumps({"action": "road"}),
+                                   {"Content-Type": "application/json", "Cookie": cookie})
+                response = connection.getresponse()
+                self.assertEqual(response.status, 200)
+                self.assertEqual(json.loads(response.read())["state"]["scene"], "gate")
+
+                connection.request("GET", "/api/saves")
+                response = connection.getresponse()
+                saves = json.loads(response.read())["saves"]
+                self.assertEqual(len(saves), 1)
+
+                connection.request("POST", "/api/load", json.dumps({"save_id": saves[0]["save_id"]}),
+                                   {"Content-Type": "application/json"})
+                response = connection.getresponse()
+                self.assertEqual(response.status, 200)
+                self.assertEqual(json.loads(response.read())["state"]["scene"], "gate")
+            finally:
+                connection.close()
+                server.shutdown()
+                server.server_close()
+                app.close()
 
 
 if __name__ == "__main__":

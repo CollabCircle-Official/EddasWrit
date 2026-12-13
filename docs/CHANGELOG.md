@@ -11,3 +11,5 @@
 - Added Windows UTF-8 launchers and complete setup/game/research documentation.
 - Preserved the separate research runner and scenario/test suite.
 - Documented native Thespis/Dungeons and Agents integration as unverified.
+- Completed the local browser edition's HTTP, save/load, concurrency and client error handling.
+- Added browser endpoint integration coverage and fixed Windows test connection cleanup.

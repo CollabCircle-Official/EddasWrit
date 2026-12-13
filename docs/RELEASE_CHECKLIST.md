@@ -10,6 +10,9 @@
 - [x] Role, gate, provider and model settings persist in the save.
 - [x] Guard handover performs a real OS-process restart.
 - [x] Research runner and matched scenario harness retained.
+- [x] Browser HTTP API tested end to end for new, action, save listing and load flows.
+- [x] Browser save chooser, loading/error states and Ollama model configuration included.
+- [x] Browser SQLite stores support serialized multi-request sessions safely.
 - [x] Windows UTF-8 launchers and setup documentation included.
 - [x] Native-framework mirror removed from the runnable package pending verified integration.
 - [ ] Native Thespis integration against public APIs and pinned checkout.
