@@ -5,6 +5,7 @@ import argparse
 import json
 import sqlite3
 import threading
+from datetime import datetime, timezone
 from urllib.parse import urlsplit
 from contextlib import closing
 from http import HTTPStatus
@@ -149,6 +150,33 @@ class WebSession:
             }
             result.update(extra)
             return result
+
+    def research_export(self):
+        """Return a complete read-only bundle for replay and paper analysis."""
+        with self.lock:
+            history = [
+                {"turn": turn, "state": json.loads(state), "message": message}
+                for turn, state, message in self.db.execute(
+                    "SELECT turn,state,message FROM history ORDER BY turn"
+                ).fetchall()
+            ]
+            beliefs = [belief.__dict__ | {"story": belief.story} for belief in self.memory.all()]
+            events = [
+                {"seq": seq, "type": etype, "payload": json.loads(payload), "corr_id": corr_id}
+                for seq, etype, payload, corr_id in self.world.db.execute(
+                    "SELECT seq,type,payload,corr_id FROM events ORDER BY seq"
+                ).fetchall()
+            ]
+            return {
+                "export_schema": "eddas-writ-research-v1",
+                "exported_at": datetime.now(timezone.utc).isoformat(),
+                "save_id": self.folder.name,
+                "current_state": dict(self.state),
+                "history": history,
+                "beliefs": beliefs,
+                "state_events": events,
+                "trace": self.trace.all_rows(),
+            }
 
     def close(self):
         for store in (self.memory, self.world, self.trace):
@@ -304,6 +332,11 @@ class Handler(BaseHTTPRequestHandler):
             sid = self._sid()
             session = self.app.get(sid)
             self._json(session.snapshot(), sid=sid or next(k for k, v in self.app.sessions.items() if v is session))
+            return
+        if path == "/api/export":
+            sid = self._sid()
+            session = self.app.get(sid)
+            self._json(session.research_export(), sid=sid or next(k for k, v in self.app.sessions.items() if v is session))
             return
         if path == "/api/saves":
             self._json({"saves": self.app.saves()})

@@ -42,6 +42,21 @@ class WebSessionTests(unittest.TestCase):
             self.assertEqual(decision["trace_status"]["missing"], [])
             session.close()
 
+    def test_research_export_contains_replayable_stores(self):
+        with tempfile.TemporaryDirectory() as folder:
+            app = WebApp(Path(folder))
+            _, session = app.new("traveler", "D")
+            session.action("road")
+            session.action("talk", "I carry a royal writ.")
+            bundle = session.research_export()
+            self.assertEqual(bundle["export_schema"], "eddas-writ-research-v1")
+            self.assertEqual(bundle["current_state"]["scene"], "gate")
+            self.assertEqual(len(bundle["history"]), 3)
+            self.assertEqual(len(bundle["beliefs"]), 1)
+            self.assertTrue(bundle["trace"])
+            self.assertEqual(bundle["state_events"], [])
+            session.close()
+
     def test_http_api_covers_new_action_load_and_static_assets(self):
         with tempfile.TemporaryDirectory() as folder:
             app = WebApp(Path(folder))
@@ -70,6 +85,11 @@ class WebSessionTests(unittest.TestCase):
                 response = connection.getresponse()
                 self.assertEqual(response.status, 200)
                 self.assertEqual(json.loads(response.read())["state"]["scene"], "gate")
+
+                connection.request("GET", "/api/export", headers={"Cookie": cookie})
+                response = connection.getresponse()
+                self.assertEqual(response.status, 200)
+                self.assertEqual(json.loads(response.read())["export_schema"], "eddas-writ-research-v1")
 
                 connection.request("GET", "/api/saves")
                 response = connection.getresponse()

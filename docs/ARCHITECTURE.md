@@ -14,6 +14,8 @@ A save folder contains:
 
 The browser snapshot also exposes the last correlation chain's reconstruction status, including missing hops and state-link problems. This is observational only; the browser never adjudicates or repairs a chain.
 
+`/api/export` provides a read-only `eddas-writ-research-v1` JSON bundle containing story history, current state, beliefs, authoritative state events and the complete trace for the current save. It is intended for local replay and research analysis.
+
 Each action writes a new story snapshot. The `rest` command closes the worker's database connections and relaunches the game in a separate OS process before continuing with the same save folder.
 
 ## Dialogue and action proposal

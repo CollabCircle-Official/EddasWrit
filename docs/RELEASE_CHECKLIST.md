@@ -15,6 +15,7 @@
 - [x] Browser SQLite stores support serialized multi-request sessions safely.
 - [x] Browser API validates input and keeps save paths inside the configured save root.
 - [x] Browser research journal exposes provider, model and correlation-trace status.
+- [x] Browser can export a versioned read-only research bundle for the current save.
 - [x] Windows one-command Next.js development launcher included.
 - [x] Windows UTF-8 launchers and setup documentation included.
 - [x] Native-framework mirror removed from the runnable package pending verified integration.

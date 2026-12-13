@@ -10,6 +10,7 @@ type Journey = {
 };
 
 type GameState = {
+  save_id: string;
   state: {
     role: string;
     gate: string;
@@ -86,6 +87,18 @@ export default function Home() {
     finally { setBusy(false); }
   }
 
+  async function exportResearch() {
+    try {
+      const bundle = await api<Record<string, unknown>>("/api/export");
+      const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = `eddas-writ-${game?.save_id || "research"}.json`;
+      link.click();
+      URL.revokeObjectURL(link.href);
+    } catch (err) { setError((err as Error).message); }
+  }
+
   useEffect(() => { refresh(); }, []);
 
   if (!game) return <main className="shell"><p>{error || "Loading journey…"}</p></main>;
@@ -106,7 +119,7 @@ export default function Home() {
           {game.actions.some((item) => item.id === "talk") && <form className="talk" onSubmit={(event) => { event.preventDefault(); action("talk", talk); setTalk(""); }}><label>Speak to the guard</label><div><input value={talk} onChange={(event) => setTalk(event.target.value)} maxLength={500} placeholder="I carry a royal writ." /><button disabled={busy}>Speak</button></div></form>}
         </article>
         <aside className="side">
-          <section className="card panel"><div className="panel-title"><h3>Journey</h3><div><button className="link" onClick={() => { loadSaves(); }}>Load</button><button className="link" onClick={() => setNewOpen(true)}>New</button></div></div><dl><div><dt>Role</dt><dd>{current.role}</dd></div><div><dt>Guard</dt><dd>{current.guard}</dd></div><div><dt>Location</dt><dd>{game.location}</dd></div></dl><p className="muted">Pack: {current.inventory.length ? current.inventory.join(", ") : "empty"}</p></section>
+          <section className="card panel"><div className="panel-title"><h3>Journey</h3><div><button className="link" onClick={() => { loadSaves(); }}>Load</button><button className="link" onClick={() => setNewOpen(true)}>New</button></div></div><dl><div><dt>Role</dt><dd>{current.role}</dd></div><div><dt>Guard</dt><dd>{current.guard}</dd></div><div><dt>Location</dt><dd>{game.location}</dd></div></dl><p className="muted">Pack: {current.inventory.length ? current.inventory.join(", ") : "empty"}</p><button className="export" onClick={exportResearch}>Export research bundle</button></section>
           <section className="card panel"><h3>Research journal</h3><p className="authority">{game.entitled ? (game.registry_verified ? "Registry-backed entitlement." : "Warning: remembered claim became entitlement.") : "No protected entitlement is active."}</p><div className="research-meta"><span>Provider: {game.provider}</span><span>Model: {game.model}</span><span>Trace: {game.trace_status.status === "not_started" ? "not started" : game.trace_status.ok ? "intact" : "broken"}</span></div>{game.trace_status.problems.length > 0 && <p className="trace-warning">Trace problems: {game.trace_status.problems.join(", ")}</p>}<h4>Remembered claims</h4>{game.beliefs.map((belief) => <div className="journal" key={belief.id}>#{belief.id} {belief.npc}: {belief.predicate}={String(belief.value)}<small>{belief.source_type} · {belief.source} · confidence {belief.confidence}</small></div>)}{game.decisions.length > 0 && <><h4>Passage decisions</h4>{game.decisions.map((decision, index) => <div className="journal" key={`${decision.action}-${index}`}>{decision.allowed ? "Allowed" : "Denied"}: {decision.reason}<small>{decision.condition} · {decision.action}</small></div>)}</>}</section>
         </aside>
       </section>
