@@ -22,6 +22,14 @@ Export files can be checked later without opening the game. Validation checks bo
 py -3 -m eddas_writ.research_export path\to\bundle.json
 ```
 
+Rules-provider bundles can also be replay-checked in an isolated temporary save:
+
+```powershell
+py -3 -m eddas_writ.research_replay path\to\bundle.json
+```
+
+Ollama bundles are reported as unsupported for exact replay until recorded model proposals are used; they are never silently re-generated.
+
 Each action writes a new story snapshot. The `rest` command closes the worker's database connections and relaunches the game in a separate OS process before continuing with the same save folder.
 
 ## Dialogue and action proposal

@@ -16,6 +16,7 @@ eddas-writ = "eddas_writ.adventure:main"
 eddas-writ-research = "eddas_writ.runner:main"
 eddas-writ-web = "eddas_writ.web:main"
 eddas-writ-verify-export = "eddas_writ.research_export:main"
+eddas-writ-replay-export = "eddas_writ.research_replay:main"
 
 [tool.setuptools.packages.find]
 include = ["eddas_writ*"]

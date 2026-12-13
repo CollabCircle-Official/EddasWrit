@@ -7,6 +7,7 @@ from http.server import ThreadingHTTPServer
 
 from eddas_writ.web import Handler, WebApp
 from eddas_writ.research_export import validate_bundle
+from eddas_writ.research_replay import replay_bundle
 
 
 class WebSessionTests(unittest.TestCase):
@@ -59,6 +60,9 @@ class WebSessionTests(unittest.TestCase):
             self.assertTrue(bundle["trace"])
             self.assertEqual(bundle["state_events"], [])
             self.assertTrue(validate_bundle(bundle)["ok"])
+            replay = replay_bundle(bundle)
+            self.assertTrue(replay["ok"])
+            self.assertEqual(replay["status"], "matched")
             invalid = dict(bundle, current_state={"scene": "wrong"})
             self.assertFalse(validate_bundle(invalid)["ok"])
             invalid_trace = dict(bundle, trace=[{"corr_id": "wrong", "hop": "state_mutation", "payload": {"seqs": [1]}}])

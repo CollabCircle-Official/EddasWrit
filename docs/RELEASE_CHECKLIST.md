@@ -19,6 +19,7 @@
 - [x] Export bundles have a read-only schema validator for later analysis.
 - [x] Export validation checks authoritative event links and correlation consistency.
 - [x] Web history stores exact action/input pairs for replay-ready research exports.
+- [x] Rules-provider exports can be replay-verified in an isolated temporary save.
 - [x] CI automatically runs Python and Next.js validation on pushes and pull requests.
 - [x] CI runs a deterministic research-runner smoke test without Ollama.
 - [x] CI runs the Python core on both Ubuntu and Windows.
